@@ -41,17 +41,15 @@ Kalite mühendisinin bir hatayı D0'dan D8'e kadar çözmesine eşlik eden web u
 
 Görüntüler örnek (sahte) veriyle alınmıştır.
 
-| Açık 8D'ler | Tekrarlayan sorun uyarısı |
+| Giriş | Açık 8D'ler |
 |---|---|
-| ![Açık 8D listesi](gorseller/acik-8d.png) | ![Benzer 8D uyarısı](gorseller/tekrarlayan-sorun.png) |
-| **8D çalışma ekranı** | **Onay kuyruğu** |
-| ![Koçla sohbet ve öneri kartları](gorseller/8d-calisma.png) | ![Onay bekleyenler](gorseller/onay-kuyrugu.png) |
+| ![Giriş ekranı](gorseller/giris.png) | ![Açık 8D listesi](gorseller/acik-8d.png) |
+| **Tekrarlayan sorun uyarısı** | **8D çalışma ekranı** |
+| ![Benzer 8D uyarısı](gorseller/tekrarlayan-sorun.png) | ![Koçla sohbet ve öneri kartları](gorseller/8d-calisma.png) |
+| **Onay kuyruğu** | **Uzman incelemesi** |
+| ![Onay bekleyenler](gorseller/onay-kuyrugu.png) | ![İnceleme ekranı](gorseller/inceleme.png) |
 | **Yönetici paneli** | **Hata dağılımı** |
 | ![Yönetici paneli genel bakış](gorseller/dashboard.png) | ![Hata ısı haritası](gorseller/dashboard-hatalar.png) |
-
-**Uzman incelemesi**
-
-![İnceleme ekranı](gorseller/inceleme.png)
 
 ## Mimari
 

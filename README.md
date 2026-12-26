@@ -2,7 +2,7 @@
 
 Kalite mühendisinin bir hatayı D0'dan D8'e kadar çözmesine eşlik eden web uygulaması. Koç soru sorar, benzer eski vakaları ve kök neden adaylarını getirir, adayları üretim verisiyle sınar; kalite kapısı eksik ya da çelişkili adımı durdurur. **Doğrulama, onay ve imza insandadır.**
 
-**[Problem](#problem)** · **[Neler yapar](#neler-yapar)** · **[Farkımız](#farkımız)** · **[Teknolojiler](#teknolojiler)**
+**[Problem](#problem)** · **[Neler yapar](#neler-yapar)** · **[Farkımız](#farkımız)** · **[Ekran görüntüleri](#ekran-görüntüleri)** · **[Mimari](#mimari)**
 
 ## Problem
 
@@ -37,12 +37,98 @@ Kalite mühendisinin bir hatayı D0'dan D8'e kadar çözmesine eşlik eden web u
 - **Daha kısa form:** şirketin yüklediği parça, proses, makine, vardiya ve çalışan verisi hazır seçenek olarak gelir (Excel şablonuyla yüklenir).
 - **Gizlilik:** kişi ve şirket adları modele gitmeden maskelenir, her şirketin verisi ayrıdır, benzer vaka aramasının embedding modeli yerelde çalışır.
 
-## Teknolojiler
+## Ekran görüntüleri
 
-- **Arayüz:** React, Vite
-- **Backend:** FastAPI (Python)
-- **Veri:** PostgreSQL, Qdrant (benzer vaka araması)
-- **Yapay zekâ:** büyük dil modeli ve yerelde çalışan embedding modeli
+Görüntüler örnek (sahte) veriyle alınmıştır.
+
+| Açık 8D'ler | Tekrarlayan sorun uyarısı |
+|---|---|
+| ![Açık 8D listesi](gorseller/acik-8d.png) | ![Benzer 8D uyarısı](gorseller/tekrarlayan-sorun.png) |
+| **8D çalışma ekranı** | **Onay kuyruğu** |
+| ![Koçla sohbet ve öneri kartları](gorseller/8d-calisma.png) | ![Onay bekleyenler](gorseller/onay-kuyrugu.png) |
+| **Yönetici paneli** | **Hata dağılımı** |
+| ![Yönetici paneli genel bakış](gorseller/dashboard.png) | ![Hata ısı haritası](gorseller/dashboard-hatalar.png) |
+
+**Uzman incelemesi**
+
+![İnceleme ekranı](gorseller/inceleme.png)
+
+## Mimari
+
+```mermaid
+flowchart LR
+  U["Kullanıcı<br/>8D sorumlusu · Kalite uzmanı · Yönetici"] --> FE["React 19 + Vite<br/>TanStack Query"]
+  FE -- "REST + SSE, JWT<br/>/api/v1" --> API["FastAPI (tek süreç)"]
+  API --> PG[("PostgreSQL 17<br/>JSONB + Türkçe FTS")]
+  API --> QD[("Qdrant 1.18<br/>benzer vaka")]
+  API --> EMB["bge-m3 ONNX<br/>API içinde, yerel"]
+  API --> CSV["data/ CSV<br/>MES · SAP · BOM · PFMEA"]
+  API -- "maskeli metin" --> LLM["Nebius Token Factory<br/>veya Ollama"]
+```
+
+<details>
+<summary><b>Sohbet mesajı akışı</b></summary>
+
+```mermaid
+sequenceDiagram
+  participant FE as Frontend
+  participant API as messages route
+  participant AI as ai/service
+  participant GW as LLM gateway
+  participant DB as PostgreSQL
+  FE->>API: POST mesaj (client_message_id)
+  API->>DB: yetki ve kilit kontrolü, mesajı kaydet
+  API->>AI: StepReplyInput
+  alt kodla cevaplanabiliyor
+    AI-->>API: hazır yanıt (model çağrısı yok)
+  else model gerekiyor
+    AI->>GW: maskeli prompt + şema
+    GW-->>AI: akan metin, sonunda doğrulanmış JSON
+    AI-->>API: maske çözülür, kurallarla süzülür
+  end
+  API-->>FE: SSE (token, field_update, ...)
+```
+
+Sekme kapansa da cevap arka planda tamamlanıp kaydedilir.
+
+</details>
+
+<details>
+<summary><b>Kalite kapısı</b></summary>
+
+```mermaid
+flowchart LR
+  D["Vaka belgesi"] --> R["Backend kuralları<br/>services/gates.py"]
+  R --> A["AI kapısı<br/>gate/service.py"]
+  R --> M["merge_gate"]
+  A --> M
+  M --> C{"yeşil · sarı · kırmızı"}
+```
+
+- En kötü renk geçerlidir. Backend engeli yapay zekâ sonucuyla kalkmaz.
+- AI kapısı hata verir ya da süreyi aşarsa yalnız backend sonucu kullanılır.
+
+</details>
+
+<details>
+<summary><b>İnceleme ve kapanış</b></summary>
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Yazılıyor
+  Yazılıyor --> İncelemede: D0-D8 tamam, açık itiraz yok
+  İncelemede --> Düzeltmede: uzman geri gönderir
+  Düzeltmede --> İncelemede: yeniden gönderilir
+  İncelemede --> İmzada: uzman onaylar
+  İmzada --> Düzeltmede: imza reddi
+  İmzada --> Kapalı: kalite uzmanı imzalar
+  Kapalı --> [*]: 90 gün etkinlik izlemesi
+```
+
+Kişi kendi 8D'sini onaylayamaz. İstisna: 8D sorumlusu kalite uzmanıysa ayrı inceleme ve imza yoktur.
+
+</details>
 
 ## Not
 
